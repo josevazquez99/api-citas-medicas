@@ -1,7 +1,5 @@
 from flask import Flask, request, jsonify
 from datetime import datetime
-import json
-import os
 
 app = Flask(__name__)
 
@@ -9,7 +7,8 @@ app = Flask(__name__)
 # Nota: En producción deberías usar una base de datos real
 citas_db = []
 
-@app.route('/api/health', methods=['GET'])
+@app.route('/health')
+@app.route('/api/health')
 def health_check():
     return jsonify({
         "status": "ok",
@@ -17,10 +16,14 @@ def health_check():
         "timestamp": datetime.now().isoformat()
     })
 
+@app.route('/agendar-cita', methods=['POST'])
 @app.route('/api/agendar-cita', methods=['POST'])
 def agendar_cita():
     try:
         data = request.get_json()
+        
+        if not data:
+            return jsonify({"success": False, "error": "No se recibieron datos"}), 400
         
         if not data.get('nombre_paciente'):
             return jsonify({"success": False, "error": "El nombre del paciente es requerido"}), 400
@@ -54,14 +57,16 @@ def agendar_cita():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
-@app.route('/api/citas', methods=['GET'])
+@app.route('/citas')
+@app.route('/api/citas')
 def obtener_citas():
     try:
         return jsonify({"success": True, "total": len(citas_db), "citas": citas_db})
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
-@app.route('/api/citas/<int:cita_id>', methods=['GET'])
+@app.route('/citas/<int:cita_id>')
+@app.route('/api/citas/<int:cita_id>')
 def obtener_cita(cita_id):
     try:
         cita = next((c for c in citas_db if c['id'] == cita_id), None)
@@ -73,7 +78,8 @@ def obtener_cita(cita_id):
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
-@app.route('/api/citas/buscar', methods=['GET'])
+@app.route('/citas/buscar')
+@app.route('/api/citas/buscar')
 def buscar_citas():
     try:
         nombre = request.args.get('nombre', '').lower()
@@ -92,7 +98,5 @@ def buscar_citas():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
-# Handler para Vercel
-def handler(request):
-    with app.request_context(request.environ):
-        return app.full_dispatch_request()
+# Este es el manejador para Vercel
+app = app
